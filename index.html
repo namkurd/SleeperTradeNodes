@@ -1805,11 +1805,11 @@ const XL = (()=>{ try{ return localStorage.getItem('dtf.league'); }catch(e){ ret
 const loadScript = src => new Promise((ok,no)=>{ const e=document.createElement('script'); e.src=src; e.onload=ok; e.onerror=no; document.head.appendChild(e); });
 if(XL) document.documentElement.classList.add('xl');
 Promise.all([
-    XL ? loadScript('/shell/league-players.js?v=2').then(()=>loadScript('/shell/league-fab.js?v=1')).then(()=>loadScript('/shell/league-trades.js?v=1')).then(()=>DTFLeagueTrades.build(XL))
+    XL ? loadScript('/shell/league-players.js?v=3').then(()=>loadScript('/shell/league-loading.js?v=2').catch(()=>{})).then(()=>{ DTFLoading.start('Building from your league\u2019s history\u2026'); return loadScript('/shell/league-fab.js?v=3'); }).then(()=>loadScript('/shell/league-trades.js?v=1')).then(()=>DTFLeagueTrades.build(XL))
        : fetch('data.json?_=' + Date.now()).then(r => r.json()),
     fetch('sentiment.json?_=' + Date.now()).then(r => r.ok ? r.json() : {}).catch(() => ({}))
   ])
-  .then(([json, sent]) => { DATA = json; DATA.sentiment = sent || {}; if(XL) xlCopy(json); initFromData(); renderFooterCount(); render(); })
+  .then(([json, sent]) => { DATA = json; DATA.sentiment = sent || {}; if(XL){ xlCopy(json); if(window.DTFLoading) DTFLoading.done(); } initFromData(); renderFooterCount(); render(); })
   .catch(err => {
     document.querySelector('.wrap').insertAdjacentHTML('afterbegin',
       '<div style="padding:16px;border:1px solid var(--border);border-radius:10px;color:var(--text-2)">Could not load data.json (' + err + '). If you just set this page up, make sure update_league.py has run at least once and data.json sits next to this index.html.</div>');

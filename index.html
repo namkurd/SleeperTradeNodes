@@ -314,6 +314,9 @@
   .node-sub{font-size:9.5px; fill:var(--text-3); pointer-events:none;}
   @keyframes dl-flash{0%,60%{background:rgba(240,145,74,.35);outline:2px solid #f0914a}100%{background:transparent;outline-color:transparent}}
   tr.deeplink td{animation:dl-flash 6s ease-out 1}
+  /* other Sleeper leagues (data built in the browser): no player-value pricing, no chatter feed, simpler lineup columns */
+  html.xl button[data-mode="value"], html.xl .grp-val, html.xl .owner-totals, html.xl .log-subhead, html.xl #ownerTotalsScope, html.xl .grp-ch, html.xl .log-note, html.xl #parMethod, html.xl .oc-ico, html.xl .asset-value{display:none !important;}
+  html.xl #everyTradeTable thead tr:nth-child(2) th:nth-child(n+7):nth-child(-n+10), html.xl #everyTradeTable tbody td:nth-child(n+8):nth-child(-n+11), html.xl #everyTradeTable thead tr:nth-child(2) th:last-child, html.xl #everyTradeTable tbody td:last-child{display:none;}
 </style>
 </head>
 <body>
@@ -710,7 +713,7 @@ function renderStats(trades, pairs){
   const managersInvolved = new Set(); trades.forEach(t=>{managersInvolved.add(t.a); managersInvolved.add(t.b);});
   const stats = [
     {n: trades.length, l:'Trades', c:'--count'},
-    {n: fmtVal(totalValue), l:'Total value moved', c:'--value'},
+    ...(XL ? [] : [{n: fmtVal(totalValue), l:'Total value moved', c:'--value'}]),
     {n: pairs.length, l:'Active pairs'},
     {n: managersInvolved.size, l:'Owners involved'},
   ];
@@ -1303,7 +1306,7 @@ function abbrevPlayer(n){
   return pos + ' ' + f + ' ' + parts.slice(1).join(' ');
 }
 function namesWithValues(list){
-  return list.map(x=>`<span class="tt-p">${abbrevPlayer(x.n)} (${fmtVal(x.v)})${injTag(x)}</span>`).join(', ') || '(nothing charted)';
+  return list.map(x=>`<span class="tt-p">${abbrevPlayer(x.n)}${injTag(x)}</span>`).join(', ') || '(nothing charted)';
 }
 // Compact "who came out ahead" chip. diff > 0 favors manager a, < 0 favors b, null = no data.
 function winnerChip(tc, a, b, diff){
@@ -1788,11 +1791,25 @@ els.ownerTotalsBody.addEventListener('click', (ev)=>{
   ev.stopPropagation();
 });
 
+/* wording for a league without DTF Club's player values */
+function xlCopy(d){
+  const ys = d.trades.map(t=>t.s), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  document.querySelector('.title-block p').textContent = 'Who trades with whom'+(ys.length?', across '+y0+'\u2013'+y1:'')+'. Isolate a season, and see who came out ahead on the field.';
+  const f = document.getElementById('footerCountSentence').parentNode;
+  f.innerHTML = '<span id="footerCountSentence"></span> Fantasy Pts are real measurements: points a traded player scored in the acquiring manager\u2019s starting lineup after the trade (stopping when that manager trades or drops him, or his team\u2019s season ends). Lineup \u0394 here is points above replacement in the same games: each start counts his points minus what a freely available player at his position would have scored, using the same replacement level as the FAB tool.';
+  els.footerCountSentence = document.getElementById('footerCountSentence');
+  document.querySelectorAll('th[data-key^="lg"]').forEach(th => { th.dataset.tip = th.dataset.tip.replace(/^[^.]*\./, 'Points above replacement from the traded players\u2019 starts after the trade.'); });
+}
+/* another Sleeper league picked in the Hub: build the data in the browser (shell/league-trades.js), without player values */
+const XL = (()=>{ try{ return localStorage.getItem('dtf.league'); }catch(e){ return null; } })();
+const loadScript = src => new Promise((ok,no)=>{ const e=document.createElement('script'); e.src=src; e.onload=ok; e.onerror=no; document.head.appendChild(e); });
+if(XL) document.documentElement.classList.add('xl');
 Promise.all([
-    fetch('data.json?_=' + Date.now()).then(r => r.json()),
+    XL ? loadScript('/shell/league-players.js?v=2').then(()=>loadScript('/shell/league-fab.js?v=1')).then(()=>loadScript('/shell/league-trades.js?v=1')).then(()=>DTFLeagueTrades.build(XL))
+       : fetch('data.json?_=' + Date.now()).then(r => r.json()),
     fetch('sentiment.json?_=' + Date.now()).then(r => r.ok ? r.json() : {}).catch(() => ({}))
   ])
-  .then(([json, sent]) => { DATA = json; DATA.sentiment = sent || {}; initFromData(); renderFooterCount(); render(); })
+  .then(([json, sent]) => { DATA = json; DATA.sentiment = sent || {}; if(XL) xlCopy(json); initFromData(); renderFooterCount(); render(); })
   .catch(err => {
     document.querySelector('.wrap').insertAdjacentHTML('afterbegin',
       '<div style="padding:16px;border:1px solid var(--border);border-radius:10px;color:var(--text-2)">Could not load data.json (' + err + '). If you just set this page up, make sure update_league.py has run at least once and data.json sits next to this index.html.</div>');

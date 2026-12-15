@@ -1805,7 +1805,7 @@ const XL = (()=>{ try{ return localStorage.getItem('dtf.league'); }catch(e){ ret
 const loadScript = src => new Promise((ok,no)=>{ const e=document.createElement('script'); e.src=src; e.onload=ok; e.onerror=no; document.head.appendChild(e); });
 if(XL) document.documentElement.classList.add('xl');
 Promise.all([
-    XL ? loadScript('/shell/league-players.js?v=3').then(()=>loadScript('/shell/league-loading.js?v=1').catch(()=>{})).then(()=>{ DTFLoading.start('Building from your league\u2019s history\u2026'); return loadScript('/shell/league-fab.js?v=3'); }).then(()=>loadScript('/shell/league-trades.js?v=1')).then(()=>DTFLeagueTrades.build(XL))
+    XL ? loadScript('/shell/league-players.js?v=3').then(()=>loadScript('/shell/league-loading.js?v=2').catch(()=>{})).then(()=>{ DTFLoading.start('Building from your league\u2019s history\u2026'); return loadScript('/shell/league-fab.js?v=3'); }).then(()=>loadScript('/shell/league-trades.js?v=1')).then(()=>DTFLeagueTrades.build(XL))
        : fetch('data.json?_=' + Date.now()).then(r => r.json()),
     fetch('sentiment.json?_=' + Date.now()).then(r => r.ok ? r.json() : {}).catch(() => ({}))
   ])

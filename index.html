@@ -1530,7 +1530,7 @@ function renderPlayers(){
         `<div class="pl-line" data-aid="${assetId(e.asset, e.s, e.w)}"><span class="season-tag">${e.s} wk${e.w}</span>${mgrSpan(e.from)}<span class="pl-arrow">&rarr;</span>${mgrSpan(e.to)}<span class="asset-value">${fmtVal(e.v)}</span>${injTag(e.asset)}</div>`
       ).join('');
       return `<tr>
-        <td class="pl-name"><span class="pn" data-aids="${r.entries.map(e=>assetId(e.asset, e.s, e.w)).join(',')}" data-full="${(r.pos ? r.pos + ' ' : '') + r.name}">${abbrevPlayer((r.pos ? r.pos + ' ' : '') + r.name).replace(/^(QB|RB|WR|TE|K|DEF)\s+/, '')}</span></td>
+        <td class="pl-name"><span class="pn" data-pname="${r.name.replace(/"/g,'&quot;')}" data-pos="${r.pos||''}" data-aids="${r.entries.map(e=>assetId(e.asset, e.s, e.w)).join(',')}" data-full="${(r.pos ? r.pos + ' ' : '') + r.name}">${abbrevPlayer((r.pos ? r.pos + ' ' : '') + r.name).replace(/^(QB|RB|WR|TE|K|DEF)\s+/, '')}</span></td>
         <td class="num pl-pos">${r.pos || '&mdash;'}</td>
         <td class="num pl-times">${r.count}</td>
         <td>${lines}</td>
